@@ -6,6 +6,7 @@ NMD Logistics is a role-based logistics operations platform for managing deliver
 
 - Manage customers, orders, delivery personnel, assignments, and operational reports.
 - Dispatch orders to available drivers and enforce order and assignment workflows.
+- Highlight active orders that are overdue or due within the next hour using their delivery deadlines and in-progress route ETAs.
 - Let drivers accept work, update delivery progress, capture recipient acknowledgement and proof of delivery, and report failed delivery attempts.
 - Give administrators and supervisors an operations queue for reviewing delivery issues and returning orders to dispatch.
 - Send consent-based delivery emails and private customer tracking or feedback links.
@@ -40,6 +41,7 @@ Product screenshots are not currently included in this repository. When adding t
 Suggested screenshots:
 
 - Operations dashboard
+- Dashboard delivery-health watchlist for overdue and at-risk orders
 - Dispatch board and assignment workflow
 - Delivery issue review queue
 - Customer tracking page with a demo order
@@ -83,6 +85,10 @@ Start the dashboard:
 ```powershell
 npm run dev
 ```
+
+On Windows, the development launcher keeps Next.js build output in a local
+per-workspace cache outside OneDrive to avoid synced-file reparse-point errors.
+Use `npm run dev:clean` to clear that local development cache.
 
 Open the local URL printed by Next.js. The application uses invite-only staff access; see the [admin access guide](./docs/user-guides/ADMIN-ACCESS-AND-INVITATIONS.md) for initial administrator setup and staff invitations.
 
