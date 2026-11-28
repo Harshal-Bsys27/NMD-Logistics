@@ -191,7 +191,7 @@ export default function ProfileScreen({
         }
       >
         <InlineError message={error || detailsError} />
-        {notice ? <Text accessibilityRole="status" style={styles.notice}>{notice}</Text> : null}
+        {notice ? <Text accessibilityLiveRegion="polite" style={styles.notice}>{notice}</Text> : null}
 
         <View style={styles.identityCard}>
           <Pressable
