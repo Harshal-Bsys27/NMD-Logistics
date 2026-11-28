@@ -1,5 +1,6 @@
 import { readFile, rm } from 'node:fs/promises';
 import { getProcessState } from './process-state.mjs';
+import { cleanNextDevOutput } from './next-dev-output.mjs';
 
 const lockPath = '.next-dev-server.lock';
 let lockContents;
@@ -22,4 +23,4 @@ if (lockContents) {
   await rm(lockPath, { force: true });
 }
 
-await rm('.next-dev', { recursive: true, force: true });
+await cleanNextDevOutput();

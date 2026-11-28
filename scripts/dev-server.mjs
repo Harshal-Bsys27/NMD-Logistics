@@ -1,7 +1,8 @@
 import { spawn } from 'node:child_process';
 import { open, readFile, rm } from 'node:fs/promises';
-import { resolve } from 'node:path';
+import { delimiter, resolve } from 'node:path';
 import { getProcessState } from './process-state.mjs';
+import { prepareNextDevOutput } from './next-dev-output.mjs';
 
 const lockPath = resolve('.next-dev-server.lock');
 
@@ -47,26 +48,38 @@ async function acquireLock() {
 if (!(await acquireLock())) {
   process.exitCode = 1;
 } else {
-  const nextCli = resolve('node_modules/next/dist/bin/next');
-  const child = spawn(process.execPath, [nextCli, 'dev', ...process.argv.slice(2)], {
-    stdio: 'inherit',
-    env: process.env,
-  });
   let cleanupPromise;
   const cleanup = () => {
     cleanupPromise ??= rm(lockPath, { force: true });
     return cleanupPromise;
   };
 
-  process.on('SIGINT', () => child.kill('SIGINT'));
-  process.on('SIGTERM', () => child.kill('SIGTERM'));
-  child.on('error', async (error) => {
-    console.error('Unable to start the Next.js development server:', error.message);
+  try {
+    const nextCli = resolve('node_modules/next/dist/bin/next');
+    const devOutputDirectory = await prepareNextDevOutput();
+    const child = spawn(process.execPath, [nextCli, 'dev', ...process.argv.slice(2)], {
+      stdio: 'inherit',
+      env: {
+        ...process.env,
+        NMD_NEXT_DIST_DIR: devOutputDirectory,
+        NODE_PATH: [resolve('node_modules'), process.env.NODE_PATH].filter(Boolean).join(delimiter),
+      },
+    });
+
+    process.on('SIGINT', () => child.kill('SIGINT'));
+    process.on('SIGTERM', () => child.kill('SIGTERM'));
+    child.on('error', async (error) => {
+      console.error('Unable to start the Next.js development server:', error.message);
+      await cleanup();
+      process.exitCode = 1;
+    });
+    child.on('exit', async (code, signal) => {
+      await cleanup();
+      process.exitCode = signal ? 1 : code ?? 0;
+    });
+  } catch (error) {
+    console.error('Unable to prepare the local Next.js development output:', error.message);
     await cleanup();
     process.exitCode = 1;
-  });
-  child.on('exit', async (code, signal) => {
-    await cleanup();
-    process.exitCode = signal ? 1 : code ?? 0;
-  });
+  }
 }
