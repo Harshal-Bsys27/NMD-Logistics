@@ -85,7 +85,7 @@ export default function SettingsScreen() {
           <View style={styles.separator} />
           <View style={styles.aboutRow}>
             <Text style={styles.aboutLabel}>Version</Text>
-            <Text style={styles.aboutValue}>1.1</Text>
+            <Text style={styles.aboutValue}>1.3</Text>
           </View>
           <View style={styles.separator} />
           <Text style={styles.aboutNote}>
