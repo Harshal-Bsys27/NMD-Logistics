@@ -2,7 +2,9 @@ import { PHASE_DEVELOPMENT_SERVER } from 'next/constants.js';
 
 /** @type {import('next').NextConfig} */
 const nextConfig = (phase) => ({
-  distDir: phase === PHASE_DEVELOPMENT_SERVER ? '.next-dev' : '.next',
+  distDir: phase === PHASE_DEVELOPMENT_SERVER
+    ? process.env.NMD_NEXT_DIST_DIR || '.next-dev'
+    : '.next',
   reactStrictMode: true,
   outputFileTracingRoot: process.cwd(),
   typescript: {
