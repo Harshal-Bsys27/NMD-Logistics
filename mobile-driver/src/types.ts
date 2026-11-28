@@ -49,6 +49,7 @@ export interface DriverAssignment {
     client_phone: string;
     pickup_location: string;
     delivery_location: string;
+    expected_delivery_time?: string | null;
     package_description: string | null;
     package_weight: number | null;
     special_instructions: string | null;

@@ -327,6 +327,7 @@ export async function getDriverAssignments(driverId: string): Promise<DriverAssi
         client_phone,
         pickup_location,
         delivery_location,
+        expected_delivery_time,
         package_description,
         package_weight,
         special_instructions
