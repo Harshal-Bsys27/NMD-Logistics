@@ -5,7 +5,8 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/hooks';
 import { useOperationsData } from '@/hooks/useOperationsData';
-import { cn } from '@/utils/helpers';
+import { cn, formatDate, formatDuration } from '@/utils/helpers';
+import { getDeliveryHealth, type DeliveryHealthStatus } from '@/utils/delivery-health';
 import { getDriverRating } from '@/utils/driver-ratings';
 import OrdersTable from '@/components/tables/OrdersTable';
 import {
@@ -71,6 +72,8 @@ export default function DashboardPage() {
   const router = useRouter();
   const [dateRange, setDateRange] = useState('30');
   const [isDriverPerformanceOpen, setIsDriverPerformanceOpen] = useState(false);
+  const [deliveryHealthFilter, setDeliveryHealthFilter] = useState<'all' | DeliveryHealthStatus>('all');
+  const [deliveryHealthNow, setDeliveryHealthNow] = useState<number | null>(null);
   const { user, loading } = useAuth();
   const {
     orders,
@@ -87,6 +90,13 @@ export default function DashboardPage() {
     realtimeStatus,
     refresh,
   } = useOperationsData();
+
+  useEffect(() => {
+    const updateTime = () => setDeliveryHealthNow(Date.now());
+    updateTime();
+    const timer = window.setInterval(updateTime, 60_000);
+    return () => window.clearInterval(timer);
+  }, []);
 
   useEffect(() => {
     if (!isDriverPerformanceOpen) return;
@@ -145,6 +155,21 @@ export default function DashboardPage() {
     return firstName ? `Welcome back, ${firstName}` : 'Welcome back';
   }, [user?.full_name]);
   const canManageOperations = user?.role === 'admin' || user?.role === 'supervisor';
+
+  const deliveryHealth = useMemo(
+    () => deliveryHealthNow === null
+      ? []
+      : getDeliveryHealth(orders, assignments, drivers, deliveryHealthNow),
+    [assignments, deliveryHealthNow, drivers, orders],
+  );
+  const deliveryHealthCounts = useMemo(() => ({
+    at_risk: deliveryHealth.filter((item) => item.status === 'at_risk').length,
+    overdue: deliveryHealth.filter((item) => item.status === 'overdue').length,
+  }), [deliveryHealth]);
+  const matchingDeliveryHealth = deliveryHealth.filter(
+    (item) => deliveryHealthFilter === 'all' || item.status === deliveryHealthFilter,
+  );
+  const filteredDeliveryHealth = matchingDeliveryHealth.slice(0, 5);
 
   const orderStats = useMemo(() => {
     return {
@@ -463,6 +488,123 @@ export default function DashboardPage() {
               </div>
             ) : (
               <p className="mt-3 text-sm text-muted-foreground">No open delivery issues.</p>
+            )}
+          </section>
+        )}
+
+        {canManageOperations && (
+          <section aria-label="Delivery health" className="order-2 rounded-xl border border-border bg-card p-4 sm:p-5">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <h2 className="flex flex-wrap items-center gap-2 font-semibold text-foreground">
+                  Delivery health
+                  <span className="rounded-full bg-danger/10 px-2.5 py-1 text-xs font-bold tabular-nums text-danger-foreground">
+                    {deliveryHealthCounts.overdue} overdue
+                  </span>
+                  <span className="rounded-full bg-warning/10 px-2.5 py-1 text-xs font-bold tabular-nums text-warning-foreground">
+                    {deliveryHealthCounts.at_risk} due within 1 hour
+                  </span>
+                </h2>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  Active orders with an expected delivery time or route ETA approaching or past due.
+                </p>
+              </div>
+              <Link
+                href="/dispatch"
+                className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-border bg-background px-4 text-sm font-semibold text-foreground hover:bg-muted"
+              >
+                Open dispatch <ArrowUpRight className="h-4 w-4" />
+              </Link>
+            </div>
+
+            <div role="group" aria-label="Filter delivery health" className="mt-4 flex flex-wrap gap-2">
+              {([
+                { value: 'all', label: 'All', count: deliveryHealth.length },
+                { value: 'overdue', label: 'Overdue', count: deliveryHealthCounts.overdue },
+                { value: 'at_risk', label: 'Due within 1 hour', count: deliveryHealthCounts.at_risk },
+              ] as const).map((filter) => (
+                <button
+                  key={filter.value}
+                  type="button"
+                  aria-pressed={deliveryHealthFilter === filter.value}
+                  onClick={() => setDeliveryHealthFilter(filter.value)}
+                  className={cn(
+                    'inline-flex min-h-10 items-center gap-2 rounded-full border px-3 text-xs font-semibold',
+                    deliveryHealthFilter === filter.value
+                      ? 'border-primary bg-primary/10 text-primary'
+                      : 'border-border bg-background text-muted-foreground hover:bg-muted',
+                  )}
+                >
+                  {filter.label}
+                  <span className="rounded-full bg-muted px-1.5 py-0.5 tabular-nums">{filter.count}</span>
+                </button>
+              ))}
+            </div>
+
+            {isLoadingOperations ? (
+              <p role="status" className="mt-4 rounded-lg border border-dashed border-border p-5 text-center text-sm text-muted-foreground">
+                Loading delivery health…
+              </p>
+            ) : operationsError ? (
+              <p role="alert" className="mt-4 rounded-lg border border-danger/30 bg-danger/10 p-4 text-sm text-danger-foreground">
+                Delivery health is unavailable until operations data can be loaded.
+              </p>
+            ) : filteredDeliveryHealth.length ? (
+              <div className="mt-4 space-y-2">
+                {filteredDeliveryHealth.map((item) => {
+                  const minutes = Math.ceil(Math.abs(item.dueAt - (deliveryHealthNow ?? Date.now())) / 60_000);
+                  const timing = item.status === 'overdue'
+                    ? `Overdue by ${formatDuration(Math.max(1, minutes))}`
+                    : `Due in ${formatDuration(Math.max(1, minutes))}`;
+                  const href = item.assignment
+                    ? `/assignments/${item.assignment.id}`
+                    : `/orders/${item.order.id}`;
+
+                  return (
+                    <Link
+                      key={item.order.id}
+                      href={href}
+                      className="flex min-w-0 flex-col gap-3 rounded-lg border border-border bg-background p-3 transition hover:border-primary/40 sm:flex-row sm:items-center sm:justify-between"
+                    >
+                      <div className="min-w-0">
+                        <p className="truncate font-semibold text-foreground">
+                          {item.order.order_number}
+                          <span className="font-normal text-muted-foreground"> · {item.order.client_name}</span>
+                        </p>
+                        <p className="mt-1 truncate text-xs text-muted-foreground">
+                          {item.driver
+                            ? `Driver: ${item.driver.full_name || item.driver.employee_id}`
+                            : item.assignment
+                              ? 'Assigned driver unavailable'
+                              : 'Needs driver assignment'}
+                          {' · '}Expected {formatDate(new Date(item.dueAt))}
+                        </p>
+                      </div>
+                      <span className={cn(
+                        'inline-flex min-h-8 shrink-0 items-center rounded-full px-3 py-1 text-xs font-semibold',
+                        item.status === 'overdue'
+                          ? 'bg-danger/10 text-danger-foreground'
+                          : 'bg-warning/10 text-warning-foreground',
+                      )}>
+                        {timing}
+                      </span>
+                    </Link>
+                  );
+                })}
+                {matchingDeliveryHealth.length > filteredDeliveryHealth.length && (
+                  <p className="px-1 text-xs text-muted-foreground">
+                    Showing the five earliest deadlines. Open the dispatch board to review the full queue.
+                  </p>
+                )}
+              </div>
+            ) : (
+              <p className="mt-4 rounded-lg border border-dashed border-border p-5 text-center text-sm text-muted-foreground">
+                {deliveryHealthFilter === 'all'
+                  ? 'No active deliveries are overdue or due within the next hour.'
+                  : deliveryHealthFilter === 'overdue'
+                    ? 'No active deliveries are overdue.'
+                    : 'No active deliveries are due within the next hour.'}
+              </p>
             )}
           </section>
         )}
