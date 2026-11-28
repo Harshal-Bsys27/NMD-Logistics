@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   Image,
@@ -11,6 +11,7 @@ import {
 } from 'react-native';
 import type { DriverAssignment, DriverProfile } from '../types';
 import { useAppTheme } from '../theme';
+import DeliveryTiming from '../components/DeliveryTiming';
 import InlineError from '../components/InlineError';
 import type { WorkspaceTab } from '../components/BottomTabBar';
 
@@ -47,6 +48,11 @@ export default function AssignmentsScreen({
 }: AssignmentsScreenProps) {
   const { colors } = useAppTheme();
   const styles = createStyles(colors);
+  const [currentTime, setCurrentTime] = useState(() => Date.now());
+  useEffect(() => {
+    const timer = setInterval(() => setCurrentTime(Date.now()), 60_000);
+    return () => clearInterval(timer);
+  }, []);
   const activeAssignments = assignments.filter((item) =>
     ['pending', 'accepted', 'in_progress'].includes(item.status)
   );
@@ -163,6 +169,7 @@ export default function AssignmentsScreen({
                 ? `${assignment.order.package_weight.toLocaleString('en-IN', { maximumFractionDigits: 2 })} kg`
                 : 'Not provided'}
             </Text>
+            {!isHistory && <DeliveryTiming assignment={assignment} now={currentTime} />}
             <Text style={styles.routeLabel}>PICKUP</Text>
             <Text numberOfLines={2} style={styles.routeValue}>{assignment.order.pickup_location}</Text>
             <View style={styles.routeDivider} />
