@@ -103,6 +103,9 @@ outside source control before distributing it or publishing it to Google Play.
 - Sign in with email/password or the native Google account picker after
   configuring the provider.
 - View assignments and client, pickup, delivery, and package details.
+- See expected delivery times and matching overdue or due-within-one-hour
+  indicators on active assignments and their details. In-progress assignments
+  use the dispatch ETA when the order has no valid expected delivery time.
 - Receive assignment and driver-status changes through Supabase Realtime, with
   periodic and pull-to-refresh fallbacks when the live connection is unavailable.
 - Accept or decline pending assignments and start accepted deliveries.
