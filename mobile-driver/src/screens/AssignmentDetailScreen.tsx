@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Alert,
   KeyboardAvoidingView,
@@ -16,6 +16,7 @@ import SignatureScreen from 'react-native-signature-canvas';
 import { supabase } from '../lib/supabase';
 import type { DeliveryExceptionReason, DriverAssignment, ProofPhoto } from '../types';
 import { useAppTheme } from '../theme';
+import DeliveryTiming from '../components/DeliveryTiming';
 import ActionButton from '../components/ActionButton';
 import InlineError from '../components/InlineError';
 import {
@@ -41,6 +42,7 @@ export default function AssignmentDetailScreen({
 }: AssignmentDetailScreenProps) {
   const { colors } = useAppTheme();
   const styles = createStyles(colors);
+  const [currentTime, setCurrentTime] = useState(() => Date.now());
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState('');
   const [recipientName, setRecipientName] = useState('');
@@ -55,6 +57,11 @@ export default function AssignmentDetailScreen({
   const [exceptionNotes, setExceptionNotes] = useState('');
   const [exceptionPhoto, setExceptionPhoto] = useState<ProofPhoto | null>(null);
   const statusLabel = assignment.status.replace(/_/g, ' ');
+
+  useEffect(() => {
+    const timer = setInterval(() => setCurrentTime(Date.now()), 60_000);
+    return () => clearInterval(timer);
+  }, []);
 
   const exceptionReasons: Array<{ value: DeliveryExceptionReason; label: string }> = [
     { value: 'customer_unavailable', label: 'Customer unavailable' },
@@ -305,6 +312,8 @@ export default function AssignmentDetailScreen({
             <Text style={styles.statusValue}>{statusLabel}</Text>
           </View>
         </View>
+
+        <DeliveryTiming assignment={assignment} now={currentTime} />
 
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Delivery route</Text>
