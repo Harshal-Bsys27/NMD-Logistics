@@ -36,16 +36,31 @@ Exact permissions are enforced in the application and database. See the [archite
 
 ## Screenshots
 
-Product screenshots are not currently included in this repository. When adding them, place reviewed images in `docs/screenshots/` and link them here. Use demo data only; remove customer or driver personal information, addresses, contact details, private tracking tokens, and other sensitive information before committing screenshots.
+Screenshots are not yet included in the repository. This section is reserved for
+real captures of the web dashboard and Android driver app; mockups are not used
+as product screenshots.
 
-Suggested screenshots:
+| Screen | What to capture | Suggested file |
+|---|---|---|
+| Operations dashboard | Key metrics and the delivery-health watchlist | `docs/screenshots/operations-dashboard.png` |
+| Dispatch board | Order queue, assignment status, and driver allocation | `docs/screenshots/dispatch-board.png` |
+| Delivery issue review | An issue awaiting staff review, using demo data | `docs/screenshots/delivery-issues.png` |
+| Customer tracking | Public milestones for a demo delivery | `docs/screenshots/customer-tracking.png` |
+| Driver app — deliveries | Active assignment card with a delivery deadline | `docs/screenshots/driver-deliveries.png` |
+| Driver app — delivery proof | The completion flow with test recipient and proof data | `docs/screenshots/driver-delivery-proof.png` |
 
-- Operations dashboard
-- Dashboard delivery-health watchlist for overdue and at-risk orders
-- Dispatch board and assignment workflow
-- Delivery issue review queue
-- Customer tracking page with a demo order
-- Driver app assignment and delivery proof screens
+When adding captures, save them in `docs/screenshots/` and replace this table
+with embedded images, for example:
+
+```markdown
+![Operations dashboard showing the delivery-health watchlist](docs/screenshots/operations-dashboard.png)
+```
+
+Use demo accounts and test records only. Before committing an image, remove or
+obscure customer and driver names, phone numbers, addresses, email addresses,
+private tracking links or tokens, signatures, and any other personal or
+confidential information. Crop or resize captures so the relevant screen is
+readable on GitHub without including browser or device clutter.
 
 ## Applications and technology
 
