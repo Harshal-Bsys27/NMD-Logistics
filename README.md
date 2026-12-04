@@ -7,6 +7,7 @@ NMD Logistics is a role-based logistics operations platform for managing deliver
 - Manage customers, orders, delivery personnel, assignments, and operational reports.
 - Dispatch orders to available drivers and enforce order and assignment workflows.
 - Highlight active orders that are overdue or due within the next hour using their delivery deadlines and in-progress route ETAs.
+- Surface real-time web alerts for new orders, assignment changes, open delivery issues, and overdue deliveries.
 - Let drivers accept work, update delivery progress, capture recipient acknowledgement and proof of delivery, and report failed delivery attempts.
 - Give administrators and supervisors an operations queue for reviewing delivery issues and returning orders to dispatch.
 - Send consent-based delivery emails and private customer tracking or feedback links.
@@ -73,6 +74,16 @@ readable on GitHub without including browser or device clutter.
 | Customer email | Server-side Gmail SMTP integration |
 
 The web app is at the repository root. The Android driver app is a separate React Native project in [`mobile-driver/`](./mobile-driver/).
+
+### Operations notifications
+
+The web dashboard notification menu receives live order and assignment events,
+alerts administrators and supervisors to open delivery issues, and highlights
+overdue active deliveries. Drivers only receive overdue alerts for their own
+assignments. Notification history is saved in the current browser profile;
+optional desktop alerts require browser permission. These web notifications
+are not a cross-device inbox, and Android push notifications are not currently
+enabled.
 
 ## Getting started
 
