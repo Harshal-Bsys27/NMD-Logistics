@@ -3,14 +3,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { formatDistanceToNow } from 'date-fns';
-import { Bell, CheckCheck, Circle, PackageCheck, ShieldAlert, Settings2, Trash2 } from 'lucide-react';
+import { AlertTriangle, Bell, CheckCheck, Circle, Clock3, PackageCheck, ShieldAlert, Settings2, Trash2 } from 'lucide-react';
 import { supabase } from '@/lib/supabase/client';
 import { useAuth } from '@/hooks';
 import { useOperationsData } from '@/hooks/useOperationsData';
 import { useToast } from '@/hooks/useToast';
-import { cn } from '@/utils/helpers';
+import { getDeliveryHealth } from '@/utils/delivery-health';
+import { cn, formatDuration } from '@/utils/helpers';
 
-type NotificationKind = 'order' | 'assignment' | 'system';
+type NotificationKind = 'order' | 'assignment' | 'issue' | 'overdue' | 'system';
 type RealtimeState = 'connecting' | 'live' | 'offline';
 type BrowserPermission = NotificationPermission | 'unsupported';
 
@@ -32,6 +33,8 @@ interface NotificationStore {
 const iconMap = {
   order: PackageCheck,
   assignment: ShieldAlert,
+  issue: AlertTriangle,
+  overdue: Clock3,
   system: Settings2,
 };
 
@@ -43,7 +46,11 @@ function isAppNotification(value: unknown): value is AppNotification {
   const item = value as Record<string, unknown>;
   return (
     typeof item.id === 'string' &&
-    (item.kind === 'order' || item.kind === 'assignment' || item.kind === 'system') &&
+    (item.kind === 'order' ||
+      item.kind === 'assignment' ||
+      item.kind === 'issue' ||
+      item.kind === 'overdue' ||
+      item.kind === 'system') &&
     typeof item.title === 'string' &&
     typeof item.detail === 'string' &&
     typeof item.createdAt === 'string' &&
@@ -78,12 +85,19 @@ function getRecord(value: unknown): Record<string, unknown> {
 
 export default function NotificationsMenu() {
   const { user } = useAuth();
-  const { drivers, isLoading, orders } = useOperationsData();
+  const {
+    assignments,
+    deliveryExceptions,
+    drivers,
+    isLoading,
+    orders,
+  } = useOperationsData();
   const { addToast } = useToast();
   const [open, setOpen] = useState(false);
   const [store, setStore] = useState<NotificationStore>({ userId: null, items: [] });
   const [realtimeState, setRealtimeState] = useState<RealtimeState>('connecting');
   const [browserPermission, setBrowserPermission] = useState<BrowserPermission>('unsupported');
+  const [now, setNow] = useState(() => Date.now());
   const containerRef = useRef<HTMLDivElement>(null);
   const seenIdsRef = useRef(new Set<string>());
   const ordersRef = useRef(orders);
@@ -95,6 +109,11 @@ export default function NotificationsMenu() {
   const driverProfile = useMemo(
     () => drivers.find((driver) => driver.user_id === user?.id),
     [drivers, user?.id]
+  );
+  const canReviewDeliveryIssues = user?.role === 'admin' || user?.role === 'supervisor';
+  const deliveryHealth = useMemo(
+    () => getDeliveryHealth(orders, assignments, drivers, now),
+    [assignments, drivers, now, orders]
   );
   const userId = user?.id ?? null;
   const notifications = store.userId === userId ? store.items : [];
@@ -129,6 +148,11 @@ export default function NotificationsMenu() {
   }, []);
 
   useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), 60_000);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  useEffect(() => {
     if (!open) return;
     const handlePointerDown = (event: MouseEvent) => {
       if (!(event.target instanceof Node) || !containerRef.current?.contains(event.target)) {
@@ -146,7 +170,7 @@ export default function NotificationsMenu() {
     };
   }, [open]);
 
-  const publishNotification = useCallback((notification: AppNotification) => {
+  const publishNotification = useCallback((notification: AppNotification, announce = true) => {
     if (seenIdsRef.current.has(notification.id)) return;
     seenIdsRef.current.add(notification.id);
     setStore((current) => {
@@ -154,7 +178,15 @@ export default function NotificationsMenu() {
       return { ...current, items: [notification, ...current.items].slice(0, notificationLimit) };
     });
 
-    addToast(`${notification.title}: ${notification.detail}`, notification.kind === 'assignment' ? 'warning' : 'info', 8000);
+    if (!announce) return;
+
+    addToast(
+      `${notification.title}: ${notification.detail}`,
+      notification.kind === 'assignment' || notification.kind === 'issue' || notification.kind === 'overdue'
+        ? 'warning'
+        : 'info',
+      8000
+    );
 
     if (document.visibilityState === 'hidden' && browserPermission === 'granted') {
       try {
@@ -171,6 +203,52 @@ export default function NotificationsMenu() {
       }
     }
   }, [addToast, browserPermission, userId]);
+
+  useEffect(() => {
+    if (!user || store.userId !== user.id || isLoading) return;
+
+    if (canReviewDeliveryIssues) {
+      deliveryExceptions
+        .filter((exception) => exception.status === 'open')
+        .forEach((exception) => {
+          publishNotification({
+            id: `delivery-issue-${exception.id}`,
+            kind: 'issue',
+            title: 'Delivery issue needs review',
+            detail: `${exception.order_number} · ${exception.reason.replace(/_/g, ' ')}`,
+            createdAt: exception.reported_at,
+            href: '/delivery-exceptions',
+            unread: true,
+          }, false);
+        });
+    }
+
+    deliveryHealth
+      .filter((item) => item.status === 'overdue')
+      .filter((item) => user.role !== 'delivery_personnel' || item.assignment?.personnel_id === driverProfile?.id)
+      .forEach((item) => {
+        const overdueMinutes = Math.max(1, Math.ceil((now - item.dueAt) / 60_000));
+        publishNotification({
+          id: `delivery-overdue-${item.order.id}-${item.dueAt}`,
+          kind: 'overdue',
+          title: 'Delivery is overdue',
+          detail: `${item.order.order_number} · overdue by ${formatDuration(overdueMinutes)}`,
+          createdAt: new Date(now).toISOString(),
+          href: item.assignment ? `/assignments/${item.assignment.id}` : `/orders/${item.order.id}`,
+          unread: true,
+        }, false);
+      });
+  }, [
+    canReviewDeliveryIssues,
+    deliveryExceptions,
+    deliveryHealth,
+    driverProfile?.id,
+    isLoading,
+    now,
+    publishNotification,
+    store.userId,
+    user,
+  ]);
 
   useEffect(() => {
     if (!user || store.userId !== user.id || (user.role === 'delivery_personnel' && (isLoading || !driverProfile))) {
@@ -276,6 +354,25 @@ export default function NotificationsMenu() {
           getString(assignment, 'updated_at') || new Date().toISOString()
         ));
       })
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'delivery_exceptions' }, (payload) => {
+        if (!active || !canReviewDeliveryIssues) return;
+        const exception = getRecord(payload.new);
+        const exceptionId = getString(exception, 'id');
+        const orderId = getString(exception, 'order_id');
+        if (!exceptionId || !orderId) return;
+
+        const order = ordersRef.current.find((item) => item.id === orderId);
+        const orderNumber = order?.order_number ?? orderId.slice(0, 8).toUpperCase();
+        const reason = getString(exception, 'reason').replace(/_/g, ' ');
+        publishNotification(makeNotification(
+          `delivery-issue-${exceptionId}`,
+          'issue',
+          'Delivery issue needs review',
+          `${orderNumber} · ${reason || 'A driver reported a delivery issue'}`,
+          '/delivery-exceptions',
+          getString(exception, 'reported_at') || new Date().toISOString()
+        ));
+      })
       .subscribe((status) => {
         if (!active) return;
         if (status === 'SUBSCRIBED') {
@@ -292,7 +389,7 @@ export default function NotificationsMenu() {
       active = false;
       void supabase.removeChannel(channel);
     };
-  }, [driverProfile, isLoading, publishNotification, store.userId, user]);
+  }, [canReviewDeliveryIssues, driverProfile, isLoading, publishNotification, store.userId, user]);
 
   const markRead = (notificationId: string) => {
     setStore((current) => ({
@@ -311,7 +408,6 @@ export default function NotificationsMenu() {
   };
 
   const clearAllNotifications = () => {
-    seenIdsRef.current.clear();
     setStore((current) => (
       current.userId === userId ? { ...current, items: [] } : current
     ));
