@@ -2,6 +2,77 @@
 
 NMD Logistics is a role-based logistics operations platform for managing delivery orders from dispatch through customer handoff. The project includes a web dashboard for operations staff, a native Android app for delivery personnel, and a Supabase backend.
 
+## Current project status
+
+The repository contains a working end-to-end operations platform rather than a
+single showcase or prototype. Staff can manage operations, Supabase enforces
+workflow and access rules, customers can use private tracking/feedback links,
+and the Android driver app covers the primary in-field delivery workflow.
+
+| Area | Implemented in the repository |
+|---|---|
+| Staff web app | Dashboard, orders, dispatch, assignments, drivers, reports, analytics, settings, delivery issues, customer tracking/feedback pages |
+| Operations workflows | Draft/release/assign/accept/start/complete/failed delivery transitions and issue review |
+| Deadline monitoring | Dashboard delivery-health watchlist plus driver assignment deadline and due/overdue indicators |
+| Real-time web updates | Supabase Realtime with refresh/polling fallbacks and an in-app notification menu |
+| Web notifications | Browser-local history for order/assignment events, staff delivery issues, and overdue deliveries; optional browser desktop permission |
+| Customer communication | Private tracking/feedback links and consent-based email notifications |
+| Android driver app | Sign-in, Google sign-in support, assignments, availability/profile, proofs/signature, delivery issues, themes/settings, and deadline indicators |
+| Security | Supabase Auth, application roles/statuses, server authorization, PostgreSQL RLS, private proof storage controls |
+| Android push | **Not yet configured**; Firebase/FCM, device-token storage, and a server sender are required |
+
+Android push should not be treated as installed or complete until Firebase
+configuration and live-device verification are in place.
+
+## Architecture
+
+```mermaid
+flowchart LR
+    Customer["Customer<br/>Tracking / feedback link"] --> Web["Next.js web app<br/>App Router + API routes"]
+    Staff["Admin / supervisor"] --> Web
+    Driver["Android driver"] --> RN["React Native app"]
+
+    Web --> Auth["Supabase Auth"]
+    Web --> DB["PostgreSQL"]
+    RN --> Auth
+    RN --> DB
+    RN --> Storage["Supabase Storage"]
+
+    Auth --> DB
+    DB --> Realtime["Supabase Realtime"]
+    Realtime --> Web
+    Realtime --> RN
+
+    DB --> RLS["Row Level Security"]
+    DB --> RPC["Workflow constraints and RPCs"]
+    Storage --> Proofs["Private delivery proofs"]
+
+    Web --> SMTP["Configured customer email provider"]
+    SMTP --> Customer
+
+    subgraph "Push not yet configured"
+        FCM["Firebase Cloud Messaging"]
+        Sender["Server-side sender"]
+        Sender -. future .-> FCM
+        FCM -. future .-> RN
+    end
+```
+
+### Responsibility boundaries
+
+- **Next.js web app:** staff UI, public customer tracking/feedback pages, server
+  API operations, session validation, and email-facing workflows.
+- **React Native Android app:** driver sign-in, own-assignment workflows,
+  availability/profile/settings, proof capture, and field updates.
+- **Supabase Auth:** identity and sessions.
+- **PostgreSQL:** source-of-truth operations data, migrations, RLS, triggers,
+  status constraints, and workflow RPCs.
+- **Supabase Realtime:** live invalidation/update channels and notification
+  events in both clients.
+- **Supabase Storage:** private delivery proof media and controlled access.
+- **Server-only secrets:** privileged Supabase and email operations; never in
+  browser or Android code.
+
 ## What it does
 
 - Manage customers, orders, delivery personnel, assignments, and operational reports.
@@ -212,8 +283,9 @@ npm test -- --runInBand
 ## Documentation
 
 - [Documentation index](./docs/README.md)
+- [System architecture and diagrams](./docs/architecture/SYSTEM-OVERVIEW.md)
+- [Architecture and development guide](./ARCHITECTURE.md)
 - [Project setup and deployment](./docs/getting-started/PROJECT-SETUP.md)
-- [System architecture and access boundaries](./docs/architecture/SYSTEM-OVERVIEW.md)
 - [Admin access and invitations](./docs/user-guides/ADMIN-ACCESS-AND-INVITATIONS.md)
 - [Email delivery](./docs/user-guides/EMAIL-DELIVERY.md)
 - [Customer delivery feedback](./docs/user-guides/CUSTOMER-DELIVERY-FEEDBACK.md)
