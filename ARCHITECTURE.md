@@ -1,5 +1,10 @@
 # NMD Logistics - Architecture & Development Guide
 
+> This is a broader development reference. For the maintained description of
+> the current implementation, system/data boundaries, and Mermaid architecture
+> diagram, see [System architecture](./docs/architecture/SYSTEM-OVERVIEW.md).
+> For repository setup and operating instructions, see [README.md](./README.md).
+
 ## Project Foundation Summary
 
 This document serves as a reference for the architectural decisions and patterns established during project initialization.
