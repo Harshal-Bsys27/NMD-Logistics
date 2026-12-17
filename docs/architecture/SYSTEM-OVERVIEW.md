@@ -9,6 +9,47 @@ This document describes the current implementation rather than an aspirational f
 - **Validation:** Zod schemas in `lib/validations/schemas.ts`
 - **UI:** shared components under `components/`, route pages under `app/`
 - **Operations data:** Supabase-backed services/hooks with Realtime updates and refresh fallback
+- **Driver client:** standalone React Native/Android application in `mobile-driver/`
+
+## System diagram
+
+```mermaid
+flowchart LR
+    Staff["Admin / supervisor"] --> Web["Next.js web dashboard"]
+    Customer["Customer"] --> Public["Customer tracking / feedback pages"]
+    Driver["Driver"] --> Mobile["React Native Android app"]
+
+    Web --> Auth["Supabase Auth"]
+    Public --> Auth
+    Mobile --> Auth
+
+    Web --> PublicAPI["Next.js API routes"]
+    PublicAPI --> Postgres["Supabase PostgreSQL"]
+    Web --> Postgres
+    Mobile --> Postgres
+
+    Auth --> Postgres
+    Postgres --> RLS["Row Level Security"]
+    Postgres --> RPC["Workflow RPCs / triggers"]
+    Postgres --> Realtime["Supabase Realtime"]
+    Realtime --> Web
+    Realtime --> Mobile
+
+    Mobile --> Storage["Supabase Storage"]
+    Storage --> Proof["Delivery proof media"]
+    Web --> Email["Configured email provider"]
+    Email --> Customer
+
+    subgraph "Not configured"
+        FCM["Firebase / FCM"]
+        FCM -.-> Mobile
+    end
+```
+
+The diagram separates the browser, Android, server/API, data, and external
+communication boundaries. Firebase/FCM is explicitly shown as not configured;
+do not describe Android push as implemented until native Firebase setup,
+device-token persistence, and a server sender exist.
 
 ## Main directories
 
@@ -62,6 +103,20 @@ Database changes are applied using ordered files in `supabase/migrations/`. The 
 The logistics assignment workflow and allowed status transitions are enforced in the database, not just in the UI. Review the current migration definitions before changing assignment or order behavior.
 
 `OperationsDataProvider` keeps orders, personnel, and assignments available across client-side route changes, deduplicates concurrent fetches, and revalidates silently after stale tabs regain focus. Realtime events and a periodic foreground refresh keep the cached data current. Keep a single Next.js development server per checkout because all dev servers share the `.next` cache.
+
+## Implemented product areas
+
+- Staff order, personnel, dispatch, assignment, report, analytics, settings,
+  and delivery-issue screens.
+- Dashboard delivery-health watchlist for overdue and near-due active orders.
+- Browser notification menu for relevant order/assignment events, open
+  delivery issues, and overdue deliveries. History is browser-local and is not
+  a cross-device notification inbox.
+- Private customer tracking and consent-based feedback/tracking email flows.
+- Android sign-in, assignment and delivery workflows, proof/signature capture,
+  delivery-issue reporting, profile/availability, themes/settings, and deadline
+  indicators.
+- Realtime plus refresh/polling fallback patterns for web operations data.
 
 ## Security boundaries
 
