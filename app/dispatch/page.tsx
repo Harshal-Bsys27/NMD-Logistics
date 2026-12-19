@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { AlertTriangle, ArrowRight, BellRing, CheckCircle2, Clock3, Package, RefreshCw, Route, Search } from 'lucide-react';
+import { AlertTriangle, ArrowRight, BellRing, CheckCircle2, Clock3, Package, Printer, RefreshCw, Route, Search } from 'lucide-react';
 import { useAuth } from '@/hooks';
 import { assignmentService } from '@/services/database';
 import { useOperationsData } from '@/hooks/useOperationsData';
@@ -235,7 +235,16 @@ export default function DispatchPage() {
   };
 
   return (
-    <div className="min-w-0 bg-background px-3 py-5 text-foreground sm:px-6 sm:py-6 lg:px-8 lg:py-8">
+    <div className="dispatch-print-area min-w-0 bg-background px-3 py-5 text-foreground sm:px-6 sm:py-6 lg:px-8 lg:py-8">
+      <style jsx global>{`
+        @media print {
+          body * { visibility: hidden !important; }
+          .dispatch-print-area, .dispatch-print-area * { visibility: visible !important; }
+          .dispatch-print-area { position: absolute; inset: 0; width: 100%; background: white !important; color: black !important; }
+          .dispatch-print-area [data-no-print] { display: none !important; }
+          .dispatch-print-area a { text-decoration: none; color: inherit; }
+        }
+      `}</style>
       <div className="min-w-0 space-y-6">
         <header className="flex flex-col gap-4 border-b border-border pb-6 lg:flex-row lg:items-end lg:justify-between">
           <div>
@@ -243,7 +252,7 @@ export default function DispatchPage() {
             <h1 className="mt-2 text-3xl font-semibold text-foreground">Dispatch board</h1>
             <p className="mt-2 text-sm text-muted-foreground">Manage active routes, exceptions, and handoff timing in one place.</p>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2" data-no-print>
             <span className="inline-flex min-h-9 items-center gap-2 rounded-full border border-border bg-muted/40 px-3 py-1.5 text-xs font-medium text-muted-foreground">
               <span className={cn('h-2 w-2 rounded-full', realtimeStatus === 'live' ? 'bg-success' : realtimeStatus === 'connecting' ? 'animate-pulse bg-warning' : 'bg-muted-foreground')} />
               {realtimeStatus === 'live' ? 'Live updates' : realtimeStatus === 'connecting' ? 'Connecting' : 'Auto-refresh'}
@@ -260,6 +269,14 @@ export default function DispatchPage() {
             >
               <RefreshCw className={cn('h-4 w-4', isRefreshing && 'animate-spin')} />
               {isRefreshing ? 'Refreshing…' : 'Refresh'}
+            </button>
+            <button
+              type="button"
+              onClick={() => window.print()}
+              className="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-border bg-background px-3 text-sm font-semibold text-foreground transition hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <Printer className="h-4 w-4" />
+              Print manifest
             </button>
           </div>
         </header>
