@@ -1,5 +1,6 @@
 'use client';
 
+import { useEffect } from 'react';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -13,21 +14,24 @@ import Card from '@/components/ui/Card';
 
 interface OrderFormProps {
   initialOrder?: Order;
+  mode?: 'create' | 'edit';
   onSubmit: (data: CreateOrderInput) => Promise<void>;
   isLoading?: boolean;
 }
 
-export function OrderForm({ initialOrder, onSubmit, isLoading }: OrderFormProps) {
+export function OrderForm({ initialOrder, mode, onSubmit, isLoading }: OrderFormProps) {
+  const formMode = mode ?? (initialOrder ? 'edit' : 'create');
+  const isEditing = formMode === 'edit';
   const [successMessage, setSuccessMessage] = useState('');
   const [errorMessage, setErrorMessage] = useState('');
 
   const {
     register,
     handleSubmit,
-    formState: { errors },
     reset,
+    formState: { errors },
   } = useForm<CreateOrderInput>({
-    resolver: zodResolver(initialOrder ? orderSchema : createOrderSchema),
+    resolver: zodResolver(isEditing ? orderSchema : createOrderSchema),
     defaultValues: initialOrder
       ? {
           client_name: initialOrder.client_name,
@@ -45,13 +49,30 @@ export function OrderForm({ initialOrder, onSubmit, isLoading }: OrderFormProps)
       : undefined,
   });
 
+  useEffect(() => {
+    if (!initialOrder) return;
+    reset({
+      client_name: initialOrder.client_name,
+      client_phone: initialOrder.client_phone,
+      client_email: initialOrder.client_email,
+      delivery_email_consent: initialOrder.delivery_email_consent ?? false,
+      pickup_location: initialOrder.pickup_location,
+      delivery_location: initialOrder.delivery_location,
+      package_description: initialOrder.package_description,
+      package_weight: initialOrder.package_weight ?? undefined,
+      package_value: initialOrder.package_value,
+      priority: (initialOrder.priority || 'normal') as 'low' | 'normal' | 'high' | 'urgent',
+      special_instructions: initialOrder.special_instructions,
+    });
+  }, [initialOrder, reset]);
+
   const onFormSubmit = async (data: CreateOrderInput) => {
     try {
       setErrorMessage('');
       setSuccessMessage('');
       await onSubmit(data);
       setSuccessMessage('Order saved successfully!');
-      if (!initialOrder) {
+      if (!isEditing) {
         reset();
       }
       setTimeout(() => setSuccessMessage(''), 3000);
@@ -238,7 +259,7 @@ export function OrderForm({ initialOrder, onSubmit, isLoading }: OrderFormProps)
 
         <div className="flex gap-3">
           <Button type="submit" disabled={isLoading} className="flex-1">
-            {isLoading ? 'Saving...' : initialOrder ? 'Update Order' : 'Create Order'}
+            {isLoading ? 'Saving...' : isEditing ? 'Update Order' : 'Create Order'}
           </Button>
         </div>
       </form>
