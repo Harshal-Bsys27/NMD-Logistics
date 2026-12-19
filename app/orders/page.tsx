@@ -7,7 +7,7 @@ import type { OrderStatus } from '@/types';
 import { assignmentService, orderService } from '@/services/database';
 import { useOperationsData } from '@/hooks/useOperationsData';
 import { cn, formatDate, toTitleCase } from '@/utils/helpers';
-import { AlertCircle, ChevronRight, Download, Package, Search, Plus, ArrowRight } from 'lucide-react';
+import { AlertCircle, ChevronRight, Copy, Download, Package, Search, Plus, ArrowRight } from 'lucide-react';
 
 const statusColors: Record<string, string> = {
   draft: 'bg-muted text-muted-foreground',
@@ -190,6 +190,11 @@ export default function OrdersPage() {
     }
   };
 
+  const duplicateOrder = (order: (typeof orders)[number]) => {
+    window.sessionStorage.setItem('nmd-duplicate-order', JSON.stringify(order));
+    router.push('/orders/create');
+  };
+
   const renderOrderActions = (order: (typeof orders)[number]) => {
     const nextStatus = advanceStatus(order.status);
 
@@ -244,6 +249,19 @@ export default function OrdersPage() {
           >
             {busyOrderId === order.id ? 'Saving…' : 'Ready for dispatch'}
             <ArrowRight className="h-4 w-4" />
+          </button>
+        )}
+        {canManageOrders && (
+          <button
+            type="button"
+            onClick={(event) => {
+              event.stopPropagation();
+              duplicateOrder(order);
+            }}
+            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-md border border-border px-3 text-sm font-medium text-foreground transition hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <Copy className="h-4 w-4" />
+            Duplicate
           </button>
         )}
         <button
