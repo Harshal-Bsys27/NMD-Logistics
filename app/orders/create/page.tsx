@@ -1,18 +1,31 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/hooks';
 import { OrderForm } from '@/components/forms/OrderForm';
 import { CreateOrderInput } from '@/lib/validations/schemas';
 import { orderService } from '@/services/database';
 import { AlertCircle, ArrowLeft } from 'lucide-react';
+import type { Order } from '@/types';
 
 export default function CreateOrderPage() {
   const router = useRouter();
   const { user, loading: authLoading } = useAuth();
   const canManageOrders = user?.role === 'admin' || user?.role === 'supervisor';
   const [isLoading, setIsLoading] = useState(false);
+  const [duplicateOrder, setDuplicateOrder] = useState<Order | null>(null);
+
+  useEffect(() => {
+    try {
+      const stored = window.sessionStorage.getItem('nmd-duplicate-order');
+      if (!stored) return;
+      window.sessionStorage.removeItem('nmd-duplicate-order');
+      setDuplicateOrder(JSON.parse(stored) as Order);
+    } catch (error) {
+      console.warn('Unable to load duplicated order.', error);
+    }
+  }, []);
 
   const handleSubmit = async (data: CreateOrderInput) => {
     setIsLoading(true);
@@ -62,13 +75,22 @@ export default function CreateOrderPage() {
             Back
           </button>
 
-          <h1 className="text-3xl font-semibold text-foreground">Create New Order</h1>
-          <p className="mt-2 text-muted-foreground">Add a new delivery order to the system</p>
+          <h1 className="text-3xl font-semibold text-foreground">{duplicateOrder ? 'Duplicate Order' : 'Create New Order'}</h1>
+          <p className="mt-2 text-muted-foreground">
+            {duplicateOrder
+              ? 'Review the copied details, then save as a new draft order.'
+              : 'Add a new delivery order to the system'}
+          </p>
         </div>
 
         {/* Form Container */}
         <div className="surface-glass rounded-lg p-6 sm:p-8">
-          <OrderForm onSubmit={handleSubmit} isLoading={isLoading} />
+          <OrderForm
+            initialOrder={duplicateOrder ?? undefined}
+            mode="create"
+            onSubmit={handleSubmit}
+            isLoading={isLoading}
+          />
         </div>
       </div>
     </div>
