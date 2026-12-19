@@ -8,7 +8,7 @@ import { useOperationsData } from '@/hooks/useOperationsData';
 import { OrderForm } from '@/components/forms/OrderForm';
 import { CreateOrderInput } from '@/lib/validations/schemas';
 import { formatDate } from '@/utils/helpers';
-import { ArrowLeft, AlertCircle, MapPin, Calendar, DollarSign, Package, ArrowRight, Send } from 'lucide-react';
+import { ArrowLeft, AlertCircle, MapPin, Calendar, Copy, DollarSign, Package, ArrowRight, Send } from 'lucide-react';
 
 export default function OrderDetailPage() {
   const router = useRouter();
@@ -25,6 +25,12 @@ export default function OrderDetailPage() {
   const [trackingError, setTrackingError] = useState('');
   const order = orders.find((item) => item.id === orderId) ?? null;
   const nextStatus = order?.status === 'draft' ? 'pending' : null;
+
+  const duplicateOrder = () => {
+    if (!order) return;
+    window.sessionStorage.setItem('nmd-duplicate-order', JSON.stringify(order));
+    router.push('/orders/create');
+  };
 
   const updateStatus = async () => {
     if (!order || !nextStatus) return;
@@ -132,13 +138,25 @@ export default function OrderDetailPage() {
     <div className="bg-background px-3 py-5 text-foreground sm:px-6 sm:py-6 lg:px-8 lg:py-8">
       <div className="mx-auto max-w-4xl">
         {/* Header */}
-        <button
-          onClick={() => router.back()}
-          className="mb-6 inline-flex min-h-11 items-center gap-2 rounded-md text-sm text-muted-foreground transition hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-        >
-          <ArrowLeft className="h-4 w-4" />
-          Back
-        </button>
+        <div className="mb-6 flex items-center justify-between gap-3">
+          <button
+            onClick={() => router.back()}
+            className="inline-flex min-h-11 items-center gap-2 rounded-md text-sm text-muted-foreground transition hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <ArrowLeft className="h-4 w-4" />
+            Back
+          </button>
+          {canManageOrders && (
+            <button
+              type="button"
+              onClick={duplicateOrder}
+              className="inline-flex min-h-11 items-center gap-2 rounded-md border border-border px-3 text-sm font-semibold text-foreground transition hover:bg-muted"
+            >
+              <Copy className="h-4 w-4" />
+              Duplicate
+            </button>
+          )}
+        </div>
 
         {actionError && (
           <div role="alert" className="mb-6 flex items-start gap-3 rounded-lg border border-danger/30 bg-danger/10 p-4 text-danger-foreground">
