@@ -114,7 +114,7 @@ as product screenshots.
 
 | Screen | What to capture | Suggested file |
 |---|---|---|
-
+| Operations dashboard | Key metrics and the delivery-health watchlist | `docs/screenshots/operations-dashboard.png` |
 | Dispatch board | Order queue, assignment status, and driver allocation | `docs/screenshots/dispatch-board.png` |
 | Delivery issue review | An issue awaiting staff review, using demo data | `docs/screenshots/delivery-issues.png` |
 | Customer tracking | Public milestones for a demo delivery | `docs/screenshots/customer-tracking.png` |
