@@ -56,7 +56,7 @@ const helpSections = [
     topics: [
       { title: 'Profile Settings', content: 'Upload or change your profile photo from Profile & settings. Photos must be JPG, PNG, or WebP and no larger than 5 MB. Contact an administrator to change your name or contact details.' },
       { title: 'Notifications', content: 'View live order and assignment updates in the notification bell. Enable desktop alerts from the bell menu; notification history is saved in this browser.' },
-      { title: 'Security', content: 'Change password, enable two-factor authentication (coming soon), and manage API keys.' },
+      { title: 'Security', content: 'Reset a forgotten password from the sign-in page using “Forgot password?”. Two-factor authentication and API key management are not available in this release.' },
       { title: 'Integrations', content: 'Connect with payment providers and courier APIs. Configure webhooks for real-time updates.' },
     ],
   },
@@ -91,7 +91,7 @@ export default function HelpPage() {
   const CurrentIcon = currentSection.icon;
 
   const faqs = [
-    { q: 'How do I reset my password?', a: 'Contact your admin. Password reset via email coming soon.' },
+    { q: 'How do I reset my password?', a: 'On the sign-in page, select “Forgot password?”, enter your account email, and follow the reset link sent to your inbox.' },
     { q: 'Can I bulk import orders?', a: 'Yes! Use the Import Orders feature in the Orders menu to upload a CSV file.' },
     { q: 'How are drivers assigned to orders?', a: 'The system automatically selects the best driver based on location, availability, rating, and current load.' },
     { q: 'What formats do reports support?', a: 'Reports can be exported as PDF, CSV, or Excel. Custom date ranges and filters are supported.' },
