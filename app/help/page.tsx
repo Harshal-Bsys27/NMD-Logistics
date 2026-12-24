@@ -92,11 +92,11 @@ export default function HelpPage() {
 
   const faqs = [
     { q: 'How do I reset my password?', a: 'On the sign-in page, select “Forgot password?”, enter your account email, and follow the reset link sent to your inbox.' },
-    { q: 'Can I bulk import orders?', a: 'Yes! Use the Import Orders feature in the Orders menu to upload a CSV file.' },
+    { q: 'Can I bulk import orders?', a: 'Bulk CSV order import is not available in this release. Create orders individually from the Orders page.' },
     { q: 'How are drivers assigned to orders?', a: 'The system automatically selects the best driver based on location, availability, rating, and current load.' },
-    { q: 'What formats do reports support?', a: 'Reports can be exported as PDF, CSV, or Excel. Custom date ranges and filters are supported.' },
-    { q: 'Is live tracking real-time?', a: 'Yes! GPS updates are displayed in the dashboard with route status and live ETA updates.' },
-    { q: 'How do I contact support?', a: 'Email: support@nmdlogistics.com | Phone: 1-800-NMD-HELP | Chat: Available 9 AM - 6 PM IST' },
+    { q: 'What formats do reports support?', a: 'Available reports can be exported as CSV. PDF and Excel exports are not available in this release.' },
+    { q: 'Is live tracking real-time?', a: 'Customer tracking pages show recorded delivery milestones. Live GPS positions and live dashboard map tracking are not available in this release.' },
+    { q: 'How do I contact support?', a: 'Contact your workspace administrator or the support channel provided by your organization.' },
   ];
 
   const filteredSections = helpSections.filter(
