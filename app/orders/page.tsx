@@ -7,7 +7,7 @@ import type { OrderStatus } from '@/types';
 import { assignmentService, orderService } from '@/services/database';
 import { useOperationsData } from '@/hooks/useOperationsData';
 import { cn, formatDate, toTitleCase } from '@/utils/helpers';
-import { AlertCircle, ChevronRight, Copy, Download, Package, Search, Plus, ArrowRight } from 'lucide-react';
+import { AlertCircle, ChevronRight, Copy, Download, Package, Search, Plus, ArrowRight, X } from 'lucide-react';
 
 const statusColors: Record<string, string> = {
   draft: 'bg-muted text-muted-foreground',
@@ -342,16 +342,31 @@ export default function OrdersPage() {
               className="min-h-11 w-full rounded-lg border border-input bg-background px-12 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             />
           </div>
-          <button
-            type="button"
-            onClick={exportOrders}
-            disabled={isLoading || filteredOrders.length === 0}
-            aria-label={`Export ${filteredOrders.length} filtered orders as CSV`}
-            className="inline-flex min-h-11 w-full shrink-0 items-center justify-center gap-2 rounded-lg border border-border bg-background px-4 text-sm font-semibold text-foreground transition hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
-          >
-            <Download className="h-4 w-4" />
-            Export CSV
-          </button>
+          <div className="flex w-full gap-2 sm:w-auto">
+            {(searchTerm.trim() || filterStatus) && (
+              <button
+                type="button"
+                onClick={() => {
+                  setSearchTerm('');
+                  setFilterStatus(null);
+                }}
+                className="inline-flex min-h-11 flex-1 shrink-0 items-center justify-center gap-2 rounded-lg border border-border bg-background px-4 text-sm font-semibold text-foreground transition hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:flex-none"
+              >
+                <X className="h-4 w-4" />
+                Clear filters
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={exportOrders}
+              disabled={isLoading || filteredOrders.length === 0}
+              aria-label={`Export ${filteredOrders.length} filtered orders as CSV`}
+              className="inline-flex min-h-11 flex-1 shrink-0 items-center justify-center gap-2 rounded-lg border border-border bg-background px-4 text-sm font-semibold text-foreground transition hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 sm:flex-none"
+            >
+              <Download className="h-4 w-4" />
+              Export CSV
+            </button>
+          </div>
         </div>
 
         {(loadError || actionError) && (
